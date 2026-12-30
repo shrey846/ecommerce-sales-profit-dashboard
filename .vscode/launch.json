@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run E-Commerce Analytics Dashboard (app.py)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Run EDA & Export Charts (analyze_data.py)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/analyze_data.py",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

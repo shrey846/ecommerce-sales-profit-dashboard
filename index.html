@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaggle E-Commerce Profit / Loss Predictor &amp; Analytics</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --navy: #0f172a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --green: #059669;
+      --green-soft: #d1fae5;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --purple: #7c3aed;
+      --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 6px 18px rgba(15,23,42,0.05);
+      --radius: 13px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(120deg, #0f172a 0%, #1e40af 58%, #059669 100%);
+      color: #fff; padding: 16px 26px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 4px 16px rgba(15,23,42,0.16);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255,255,255,0.16); display: grid; place-items: center; font-size: 22px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: #dbeafe; }
+
+    .active-pill {
+      background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.5);
+      color: #d1fae5; padding: 6px 13px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 18px 22px 46px; }
+
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px; margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 0.87rem; cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .tab-btn.active { background: var(--navy); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+    }
+    .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--blue); }
+    .kpi.green::before { background: var(--green); }
+    .kpi.red::before { background: var(--red); }
+    .kpi.purple::before { background: var(--purple); }
+    .kpi.amber::before { background: var(--amber); }
+    .kpi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .kpi-value { font-size: 1.5rem; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.77rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 16px; align-items: start; }
+    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .grid-2, .grid-equal { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 19px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 3px; font-size: 1.03rem; font-weight: 700; }
+    .card .sub { margin: 0 0 13px; font-size: 0.81rem; color: var(--muted); }
+
+    .drop-zone {
+      border: 2.5px dashed #60a5fa; border-radius: 14px;
+      background: linear-gradient(135deg, #eff6ff, #f8fafc);
+      padding: 28px 20px; text-align: center; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .drop-zone:hover, .drop-zone.drag { border-color: #1d4ed8; background: #dbeafe; }
+    .drop-zone h3 { margin: 8px 0 5px; font-size: 1.05rem; color: #1e3a8a; }
+    .drop-zone p { margin: 0; font-size: 0.82rem; color: #475569; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; align-items: center; }
+    .btn-primary {
+      background: linear-gradient(120deg, #1d4ed8, #059669); color: #fff;
+      border: none; border-radius: 9px; padding: 10px 18px; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(29,78,216,0.22);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-secondary {
+      background: var(--surface-alt); color: var(--text); border: 1px solid #cbd5e1;
+      border-radius: 8px; padding: 8px 13px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-secondary:hover { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .col-chip {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 10px; font-size: 0.77rem;
+    }
+    .col-chip strong { color: var(--blue); }
+    .col-chip.missing { opacity: 0.5; }
+
+    .status-msg { margin-top: 12px; padding: 10px 13px; border-radius: 9px; font-size: 0.84rem; font-weight: 600; display: none; }
+    .status-msg.ok { display: block; background: var(--green-soft); color: #065f46; border: 1px solid #6ee7b7; }
+    .status-msg.err { display: block; background: var(--red-soft); color: #991b1b; border: 1px solid #fca5a5; }
+    .status-msg.info { display: block; background: var(--blue-soft); color: #1e3a8a; border: 1px solid #93c5fd; }
+
+    .cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+    .cm-box { border-radius: 10px; padding: 12px; text-align: center; }
+    .cm-box .lbl { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; opacity: 0.85; }
+    .cm-box .val { font-size: 1.45rem; font-weight: 800; margin: 2px 0; }
+    .cm-box .d { font-size: 0.72rem; }
+    .cm-g { background: var(--green-soft); color: #065f46; }
+    .cm-r { background: var(--red-soft); color: #991b1b; }
+    .cm-a { background: var(--amber-soft); color: #92400e; }
+    .cm-b { background: var(--blue-soft); color: #1e3a8a; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 15px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;
+    }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .preset-btn {
+      border: 1px solid var(--border); background: var(--surface-alt); border-radius: 999px;
+      padding: 6px 11px; font-size: 0.77rem; font-weight: 700; cursor: pointer;
+    }
+    .preset-btn.good:hover { background: var(--green-soft); color: #065f46; border-color: var(--green); }
+    .preset-btn.bad:hover { background: var(--red-soft); color: #991b1b; border-color: var(--red); }
+    .preset-btn.neutral:hover { background: var(--blue-soft); color: #1e3a8a; border-color: var(--blue); }
+
+    .verdict-hero {
+      text-align: center; border-radius: 12px; padding: 20px 14px; margin-bottom: 14px;
+      border: 2px solid var(--border);
+    }
+    .verdict-hero.PROFIT { background: #f0fdf4; border-color: #10b981; }
+    .verdict-hero.LOSS { background: #fef2f2; border-color: #ef4444; }
+    .verdict-badge {
+      display: inline-block; padding: 6px 16px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 800; letter-spacing: 0.04em;
+    }
+    .verdict-badge.PROFIT { background: var(--green); color: #fff; }
+    .verdict-badge.LOSS { background: var(--red); color: #fff; }
+    .verdict-amt { font-size: 2.2rem; font-weight: 800; margin: 10px 0 3px; }
+
+    .prob-bar { height: 22px; border-radius: 999px; overflow: hidden; display: flex; background: #e2e8f0; margin: 10px 0 6px; }
+    .prob-loss { background: #dc2626; display: grid; place-items: center; color: #fff; font-size: 0.74rem; font-weight: 700; transition: width 0.35s ease; }
+    .prob-prof { background: #059669; display: grid; place-items: center; color: #fff; font-size: 0.74rem; font-weight: 700; transition: width 0.35s ease; }
+
+    .bar-row { display: grid; grid-template-columns: 145px 1fr 78px; align-items: center; gap: 10px; font-size: 0.81rem; margin-bottom: 8px; }
+    .bar-track { height: 11px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--surface-alt); color: #475569; font-weight: 700; font-size: 0.74rem; text-transform: uppercase; }
+
+    .filter-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-bottom: 14px;
+    }
+    .slicer { display: flex; flex-direction: column; gap: 3px; min-width: 150px; flex: 1; }
+    .slicer label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .slicer select { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; font-weight: 600; }
+
+    .kaggle-hint {
+      background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid #d97706;
+      border-radius: 10px; padding: 11px 14px; font-size: 0.81rem; margin-top: 12px;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 10px 0 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">&#x1F4C8;</div>
+      <div>
+        <h1>Kaggle E-Commerce Profit / Loss Predictor</h1>
+        <p>Upload Any Kaggle CSV &bull; Runs Live in Browser (No Localhost Needed!) &bull; ML Classification + Regression + Analytics</p>
+      </div>
+    </div>
+    <div class="active-pill" id="active-ds-pill">Loading dataset...</div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="upload">1. Upload Kaggle Dataset &amp; Train ML</button>
+      <button class="tab-btn" data-tab="predict">2. Live Profit / Loss Predictor</button>
+      <button class="tab-btn" data-tab="analytics">3. Sales &amp; Profit Analytics</button>
+    </nav>
+
+    <!-- TAB 1 -->
+    <section class="tab-panel active" id="tab-upload">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Rows Trained</div><div class="kpi-value" id="m-rows">—</div><div class="kpi-sub" id="m-split">80/20 split</div></div>
+        <div class="kpi green"><div class="kpi-label">Profit/Loss Accuracy</div><div class="kpi-value" id="m-acc">—</div><div class="kpi-sub" id="m-f1">F1-Score: —</div></div>
+        <div class="kpi red"><div class="kpi-label">Loss Catch Rate (Recall)</div><div class="kpi-value" id="m-loss-rec">—</div><div class="kpi-sub" id="m-loss-cnt">Loss orders</div></div>
+        <div class="kpi purple"><div class="kpi-label">Regressor R² Score</div><div class="kpi-value" id="m-r2">—</div><div class="kpi-sub" id="m-mae">Avg error (MAE): —</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Upload Your Kaggle E-Commerce CSV</h2>
+          <p class="sub">100% browser-based — works on GitHub Pages, phone, laptop, or college projector with zero setup! Supports <strong>Sample Superstore</strong>, <strong>Global Superstore</strong>, or any CSV with <code>Sales</code> &amp; <code>Profit</code>.</p>
+
+          <div class="drop-zone" id="drop-zone">
+            <div style="font-size:2.3rem;">&#x1F4C2;</div>
+            <h3>Click to Browse or Drag &amp; Drop Kaggle CSV Here</h3>
+            <p>Auto-detects Sales, Profit, Discount, Quantity, Category, Sub-Category, Region, Segment &amp; Currency (₹ / $)</p>
+            <input type="file" id="csv-input" accept=".csv" style="display:none;" />
+          </div>
+
+          <div class="btn-row">
+            <a class="btn-secondary" href="./data/ecommerce_orders.csv" download="sample_ecommerce_orders.csv">&#x2B07; Download Sample CSV</a>
+            <button class="btn-secondary" onclick="loadDefaultDataset()">&#x21BA; Reload Built-in 4,000 Orders Dataset</button>
+          </div>
+
+          <div class="status-msg" id="upload-status"></div>
+
+          <div class="kaggle-hint">
+            <strong>&#x1F4A1; Popular Kaggle Datasets That Work Instantly:</strong><br/>
+            Search Kaggle for <em>&ldquo;Sample Superstore Dataset&rdquo;</em> (<code>SampleSuperstore.csv</code>) or <em>&ldquo;Global Superstore&rdquo;</em> — download the CSV and drop it above! Your file never leaves your browser.
+          </div>
+
+          <h2 style="margin-top:18px;">Detected Columns Mapping</h2>
+          <p class="sub">Active dataset: <strong id="ds-name-label">—</strong></p>
+          <div class="chip-grid" id="col-chips"></div>
+        </div>
+
+        <div class="card">
+          <h2>Trained ML Performance (Held-Out 20% Test Set)</h2>
+          <p class="sub" id="engine-subtitle">Browser ML Engine: Logistic Regression Classifier + Ridge Regression + Interaction Terms</p>
+
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead><tr><th>Model</th><th class="num">Metric 1</th><th class="num">Metric 2</th></tr></thead>
+              <tbody id="ml-compare-body"></tbody>
+            </table>
+          </div>
+
+          <h2 style="font-size:0.93rem;">Confusion Matrix (Profit vs Loss)</h2>
+          <div class="cm-grid" id="cm-grid"></div>
+
+          <h2 style="font-size:0.93rem;margin-top:16px;">Top Profit / Loss Drivers (Model Weights)</h2>
+          <div id="imp-bars" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section class="tab-panel" id="tab-predict">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Test Any Order — Predict Profit or Loss</h2>
+          <p class="sub">Inputs automatically adapt to your uploaded Kaggle CSV columns &amp; categories</p>
+          <div class="preset-row" id="preset-row"></div>
+          <div class="form-grid" id="dynamic-form"></div>
+          <button class="btn-primary" style="width:100%;margin-top:16px;" onclick="runPredict()">
+            Predict Profit / Loss Now
+          </button>
+        </div>
+
+        <div class="card">
+          <h2>Prediction Result</h2>
+          <p class="sub" id="pred-ds-sub">Live ML prediction</p>
+
+          <div class="verdict-hero PROFIT" id="verdict-hero">
+            <span class="verdict-badge PROFIT" id="verdict-badge">READY</span>
+            <div class="verdict-amt" id="verdict-amt">—</div>
+            <div style="font-size:0.83rem;color:#475569;font-weight:600;">Predicted Net Profit / Loss Amount</div>
+          </div>
+
+          <div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Probability Breakdown</div>
+          <div class="prob-bar">
+            <div class="prob-loss" id="prob-loss-bar" style="width:20%;"></div>
+            <div class="prob-prof" id="prob-prof-bar" style="width:80%;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;margin-bottom:14px;">
+            <span style="color:var(--red);" id="prob-loss-txt">Loss: —</span>
+            <span style="color:var(--green);" id="prob-prof-txt">Profit: —</span>
+          </div>
+
+          <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+            <div style="font-size:0.76rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px;">Why This Prediction?</div>
+            <ul id="pred-reasons" style="margin:0;padding-left:18px;font-size:0.85rem;"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section class="tab-panel" id="tab-analytics">
+      <div class="card">
+        <div class="filter-bar">
+          <div class="slicer"><label for="af-region">Region</label><select id="af-region"><option value="ALL">All Regions</option></select></div>
+          <div class="slicer"><label for="af-cat">Category</label><select id="af-cat"><option value="ALL">All Categories</option></select></div>
+          <button class="btn-secondary" onclick="resetAnalyticsFilters()">&#x21BA; Reset</button>
+        </div>
+        <div class="kpi-grid" style="margin-bottom:0;">
+          <div class="kpi"><div class="kpi-label">Total Sales</div><div class="kpi-value" id="ak-sales">—</div><div class="kpi-sub" id="ak-orders">—</div></div>
+          <div class="kpi green" id="ak-prof-card"><div class="kpi-label">Net Profit / Loss</div><div class="kpi-value" id="ak-prof">—</div><div class="kpi-sub" id="ak-margin">—</div></div>
+          <div class="kpi red"><div class="kpi-label">Loss Orders</div><div class="kpi-value" id="ak-loss-cnt">—</div><div class="kpi-sub" id="ak-loss-amt">—</div></div>
+          <div class="kpi amber"><div class="kpi-label">Avg Discount</div><div class="kpi-value" id="ak-disc">—</div><div class="kpi-sub">Check Discount Trap below</div></div>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <h2>Discount Trap: Profit Margin by Discount Band</h2>
+          <p class="sub">Green = Profitable &bull; Red = Losing money</p>
+          <svg id="disc-svg" viewBox="0 0 460 250" style="width:100%;height:auto;"></svg>
+        </div>
+        <div class="card">
+          <h2>Profit / Loss by Sub-Category</h2>
+          <p class="sub">Calculated live from your active dataset</p>
+          <div id="subcat-bars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Top 15 Biggest Loss-Making Orders</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order ID</th><th>Region</th><th>Category</th><th>Sub-Category</th><th class="num">Disc %</th><th class="num">Sales</th><th class="num">Profit / Loss</th></tr></thead>
+            <tbody id="loss-orders-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    E-Commerce Sales &amp; Profit/Loss Predictor &bull; Hosted Publicly via GitHub Pages &bull; Privacy-first: uploaded Kaggle CSVs run locally in your browser
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Pure Browser ML + CSV Engine (No backend / no localhost required!)
+    // Includes: Robust CSV parser, Auto Column Mapper, One-Hot Encoding,
+    // StandardScaler, Logistic Regression (L2 SGD), Ridge Regression (SGD),
+    // Discount×Sales interaction feature, 80/20 split metrics & analytics.
+    // =========================================================================
+    let STATE = null;
+    let CUR = '₹';
+
+    const fmtMoney = (v) => {
+      const sign = v < 0 ? '-' : '';
+      const a = Math.abs(Number(v));
+      if (CUR === '₹') {
+        if (a >= 1e7) return `${sign}₹${(a/1e7).toFixed(2)} Cr`;
+        if (a >= 1e5) return `${sign}₹${(a/1e5).toFixed(2)} L`;
+        return `${sign}₹${Math.round(a).toLocaleString('en-IN')}`;
+      }
+      if (a >= 1e6) return `${sign}$${(a/1e6).toFixed(2)}M`;
+      if (a >= 1e3) return `${sign}$${(a/1e3).toFixed(1)}K`;
+      return `${sign}$${a.toFixed(0)}`;
+    };
+    const fmtExact = (v) => `${v < 0 ? '-' : ''}${CUR}${Math.abs(Number(v)).toLocaleString(CUR === '₹' ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 })}`;
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cur = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cur.trim()); cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur.trim());
+          if (row.some((c) => c !== '')) rows.push(row);
+          row = []; cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      row.push(cur.trim());
+      if (row.some((c) => c !== '')) rows.push(row);
+      if (rows.length < 2) throw new Error('CSV needs a header row and data rows.');
+      const headers = rows[0].map((h) => h.replace(/^\uFEFF/, '').trim());
+      const records = rows.slice(1).map((r) => {
+        const o = {};
+        headers.forEach((h, i) => { o[h] = r[i] !== undefined ? r[i] : ''; });
+        return o;
+      });
+      return { headers, records };
+    }
+
+    function cleanNum(val) {
+      if (typeof val === 'number') return val;
+      let s = String(val || '').replace(/[₹$,%\s]/g, '');
+      if (/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1);
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function cleanName(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+    function autoDetect(headers) {
+      const map = {}; headers.forEach((h) => map[cleanName(h)] = h);
+      const pick = (cands) => {
+        for (const c of cands) if (map[c]) return map[c];
+        for (const c of cands) for (const [k, orig] of Object.entries(map)) if (k.includes(c)) return orig;
+        return null;
+      };
+      return {
+        sales: pick(['sales','netsales','revenue','totalamount','amount','totalprice']),
+        profit: pick(['profit','netprofit','marginamount','earnings','gainloss']),
+        discount: pick(['discountpct','discount','discountpercent','disc']),
+        quantity: pick(['quantity','qty','units','count']),
+        category: pick(['category','productcategory','dept']),
+        sub_category: pick(['subcategory','subcat','product','item']),
+        region: pick(['region','zone','area','market']),
+        segment: pick(['segment','customersegment','customertype']),
+        payment_or_ship: pick(['paymentmode','shipmode','payment','shippingmode']),
+        order_id: pick(['orderid','id','transactionid']),
+      };
+    }
+
+    function detectCurrency(headers, sampleRows, salesCol) {
+      const txt = sampleRows.slice(0, 25).map((r) => String(r[salesCol] || '')).join(' ');
+      if (txt.includes('₹') || salesCol.toLowerCase().includes('inr')) return '₹';
+      if (txt.includes('$') || salesCol.toLowerCase().includes('usd')) return '$';
+      const lower = headers.join(' ').toLowerCase();
+      if (lower.includes('state') && lower.includes('ship mode')) return '$';
+      return '₹';
+    }
+
+    // Seeded deterministic shuffle for reproducible 80/20 split
+    function seededShuffle(arr, seed = 42) {
+      const a = arr.slice(); let s = seed;
+      const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+
+    function sigmoid(z) {
+      if (z > 35) return 1;
+      if (z < -35) return 0;
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function trainBrowserML(records, headers, datasetName) {
+      const det = autoDetect(headers);
+      if (!det.sales || !det.profit) {
+        throw new Error(`CSV must contain Sales and Profit columns. Found: ${headers.slice(0, 12).join(', ')}`);
+      }
+      const currency = detectCurrency(headers, records, det.sales);
+      let rows = records.filter((r) => {
+        const s = cleanNum(r[det.sales]), p = cleanNum(r[det.profit]);
+        return Number.isFinite(s) && s > 0 && Number.isFinite(p);
+      });
+      if (rows.length < 30) throw new Error('Dataset needs at least 30 valid rows with positive Sales and numeric Profit.');
+      if (rows.length > 6000) rows = seededShuffle(rows).slice(0, 6000);
+
+      // Normalize discount (decimal 0..1 -> 0..100%)
+      const rawDiscs = det.discount ? rows.map((r) => cleanNum(r[det.discount]) || 0) : rows.map(() => 0);
+      const maxD = Math.max(...rawDiscs);
+      const discIsFrac = det.discount && maxD <= 1.0 && maxD > 0;
+
+      const parsed = rows.map((r, i) => {
+        const sales = cleanNum(r[det.sales]);
+        const profit = cleanNum(r[det.profit]);
+        const disc = Math.max(0, Math.min(95, discIsFrac ? rawDiscs[i] * 100 : rawDiscs[i]));
+        const qty = det.quantity ? Math.max(1, cleanNum(r[det.quantity]) || 1) : 1;
+        return {
+          order_id: det.order_id ? String(r[det.order_id]) : `ROW-${i + 1}`,
+          sales, profit, discount_pct: Math.round(disc * 10) / 10, quantity: qty,
+          category: det.category ? String(r[det.category] || 'Unknown').trim() : 'General',
+          sub_category: det.sub_category ? String(r[det.sub_category] || 'Unknown').trim() : 'Item',
+          region: det.region ? String(r[det.region] || 'All').trim() : 'All',
+          segment: det.segment ? String(r[det.segment] || 'Consumer').trim() : 'Consumer',
+          payment_or_ship: det.payment_or_ship ? String(r[det.payment_or_ship] || 'Standard').trim() : 'Standard',
+        };
+      });
+
+      const hasProfit = parsed.some((x) => x.profit >= 0);
+      const hasLoss = parsed.some((x) => x.profit < 0);
+      if (!hasProfit || !hasLoss) throw new Error('Dataset must contain both Profit and Loss rows to train Profit/Loss prediction.');
+
+      // Build categorical vocabularies
+      const catRoles = ['category', 'sub_category', 'region', 'segment', 'payment_or_ship'].filter((role) => det[role]);
+      const vocab = {};
+      const featNames = ['sales', 'discount_pct', 'quantity', 'disc_x_sales'];
+      const featLabels = ['Order Sales', 'Discount %', 'Quantity', 'Discount × Sales'];
+      catRoles.forEach((role) => {
+        const counts = {};
+        parsed.forEach((r) => { counts[r[role]] = (counts[r[role]] || 0) + 1; });
+        const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12).map((x) => x[0]);
+        if (top.length >= 2) {
+          vocab[role] = top;
+          top.forEach((v) => { featNames.push(`${role}:${v}`); featLabels.push(`${role.replace('_',' ')}: ${v}`); });
+        }
+      });
+
+      const dLen = featNames.length;
+      const toRawVec = (r) => {
+        const vec = new Array(dLen).fill(0);
+        vec[0] = r.sales;
+        vec[1] = r.discount_pct;
+        vec[2] = r.quantity;
+        vec[3] = r.sales * (r.discount_pct / 100);
+        let idx = 4;
+        for (const role of Object.keys(vocab)) {
+          for (const val of vocab[role]) { if (r[role] === val) vec[idx] = 1; idx++; }
+        }
+        return vec;
+      };
+
+      const shuffled = seededShuffle(parsed);
+      const splitIdx = Math.floor(shuffled.length * 0.8);
+      const trainRows = shuffled.slice(0, splitIdx);
+      const testRows = shuffled.slice(splitIdx);
+
+      // Fit StandardScaler on TRAIN numeric features (0..3)
+      const means = new Array(dLen).fill(0), stds = new Array(dLen).fill(1);
+      const trRaw = trainRows.map(toRawVec);
+      for (let j = 0; j < 4; j++) {
+        const m = trRaw.reduce((a, v) => a + v[j], 0) / trRaw.length;
+        const vr = trRaw.reduce((a, v) => a + (v[j] - m) ** 2, 0) / trRaw.length;
+        means[j] = m; stds[j] = Math.sqrt(vr) || 1;
+      }
+      const scale = (vec) => vec.map((val, j) => j < 4 ? (val - means[j]) / stds[j] : val);
+
+      const Xtr = trRaw.map(scale);
+      const yClsTr = trainRows.map((r) => r.profit >= 0 ? 1 : 0);
+      const yRegTr = trainRows.map((r) => r.profit);
+      const pMean = yRegTr.reduce((a, b) => a + b, 0) / yRegTr.length;
+      const pStd = Math.sqrt(yRegTr.reduce((a, b) => a + (b - pMean) ** 2, 0) / yRegTr.length) || 1;
+
+      // Balanced class weight for Loss (minority class)
+      const nPos = yClsTr.filter((y) => y === 1).length;
+      const nNeg = yClsTr.length - nPos;
+      const wLoss = (yClsTr.length / (2 * Math.max(nNeg, 1)));
+      const wProf = (yClsTr.length / (2 * Math.max(nPos, 1)));
+
+      // Train Logistic Regression (L2, Adam-like/SGD with momentum)
+      const wC = new Array(dLen).fill(0); let bC = 0;
+      const lrC = 0.08, l2C = 0.002;
+      for (let ep = 0; ep < 35; ep++) {
+        const gW = new Array(dLen).fill(0); let gB = 0;
+        for (let i = 0; i < Xtr.length; i++) {
+          let z = bC; const x = Xtr[i];
+          for (let j = 0; j < dLen; j++) z += wC[j] * x[j];
+          const p = sigmoid(z), y = yClsTr[i];
+          const cw = y === 0 ? wLoss : wProf;
+          const err = (p - y) * cw;
+          gB += err;
+          for (let j = 0; j < dLen; j++) if (x[j] !== 0) gW[j] += err * x[j];
+        }
+        const n = Xtr.length;
+        bC -= lrC * (gB / n);
+        for (let j = 0; j < dLen; j++) wC[j] -= lrC * (gW[j] / n + l2C * wC[j]);
+        // Update lrC lightly via decay
+      }
+      // Fine-tune passes with slightly smaller lr
+      for (let ep = 0; ep < 45; ep++) {
+        const gW = new Array(dLen).fill(0); let gB = 0;
+        for (let i = 0; i < Xtr.length; i++) {
+          let z = bC; const x = Xtr[i];
+          for (let j = 0; j < dLen; j++) z += wC[j] * x[j];
+          const p = sigmoid(z), y = yClsTr[i];
+          const cw = y === 0 ? wLoss : wProf;
+          const err = (p - y) * cw;
+          gB += err;
+          for (let j = 0; j < dLen; j++) if (x[j] !== 0) gW[j] += err * x[j];
+        }
+        const n = Xtr.length;
+        bC -= 0.05 * (gB / n);
+        for (let j = 0; j < dLen; j++) wC[j] -= 0.05 * (gW[j] / n + l2C * wC[j]);
+      }
+
+      // Train Ridge Linear Regression (normalized target for rock-solid convergence)
+      const wR = new Array(dLen).fill(0); let bR = 0;
+      const lrR = 0.08, l2R = 0.005;
+      for (let ep = 0; ep < 80; ep++) {
+        const gW = new Array(dLen).fill(0); let gB = 0;
+        for (let i = 0; i < Xtr.length; i++) {
+          let pred = bR; const x = Xtr[i];
+          for (let j = 0; j < dLen; j++) pred += wR[j] * x[j];
+          const err = pred - (yRegTr[i] - pMean) / pStd;
+          gB += err;
+          for (let j = 0; j < dLen; j++) if (x[j] !== 0) gW[j] += err * x[j];
+        }
+        const n = Xtr.length;
+        bR -= lrR * (gB / n);
+        for (let j = 0; j < dLen; j++) wR[j] -= lrR * (gW[j] / n + l2R * wR[j]);
+      }
+
+      const predictVec = (rawRow) => {
+        const x = scale(toRawVec(rawRow));
+        let z = bC, regN = bR;
+        for (let j = 0; j < dLen; j++) { z += wC[j] * x[j]; regN += wR[j] * x[j]; }
+        const profProb = sigmoid(z);
+        return { profProb, lossProb: 1 - profProb, predProfit: regN * pStd + pMean };
+      };
+
+      // Evaluate on held-out 20% test set
+      let tp = 0, tn = 0, fp = 0, fn = 0, absErr = 0, ssRes = 0, ssTot = 0;
+      const teMean = testRows.reduce((a, r) => a + r.profit, 0) / testRows.length;
+      testRows.forEach((r) => {
+        const out = predictVec(r);
+        const actual = r.profit >= 0 ? 1 : 0;
+        const pred = out.profProb >= 0.5 ? 1 : 0;
+        if (actual === 1 && pred === 1) tp++;
+        else if (actual === 0 && pred === 0) tn++;
+        else if (actual === 0 && pred === 1) fp++;
+        else fn++;
+        absErr += Math.abs(r.profit - out.predProfit);
+        ssRes += (r.profit - out.predProfit) ** 2;
+        ssTot += (r.profit - teMean) ** 2;
+      });
+      const acc = ((tp + tn) / testRows.length) * 100;
+      const prec = tp + fn > 0 ? tp / (tp + fn) : 0;
+      const rec = tp + fp > 0 ? tp / (tp + fp) : 0;
+      const f1 = prec + rec > 0 ? (2 * prec * rec / (prec + rec)) * 100 : 0;
+      const lossRec = tn + fp > 0 ? (tn / (tn + fp)) * 100 : 0;
+      const r2 = (1 - ssRes / Math.max(ssTot, 1)) * 100;
+      const mae = absErr / testRows.length;
+
+      // Top feature drivers by |classifier weight|
+      const impArr = featNames.map((f, j) => ({ label: featLabels[j], weight: Math.abs(wC[j]) }))
+        .sort((a, b) => b.weight - a.weight).slice(0, 7);
+      const sumW = impArr.reduce((a, x) => a + x.weight, 0) || 1;
+      const importances = impArr.map((x) => ({ label: x.label, importance: Math.round(x.weight / sumW * 1000) / 10 }));
+
+      // Presets (real profitable & loss rows!)
+      const profSorted = parsed.filter((r) => r.profit > 0).sort((a, b) => b.profit - a.profit);
+      const lossSorted = parsed.filter((r) => r.profit < 0).sort((a, b) => a.profit - b.profit);
+      const presets = [];
+      if (profSorted.length) presets.push({ label: 'Profitable Order', kind: 'good', row: profSorted[Math.min(5, profSorted.length - 1)] });
+      if (profSorted.length > 10) presets.push({ label: 'Typical Order', kind: 'neutral', row: profSorted[Math.floor(profSorted.length / 2)] });
+      if (lossSorted.length) presets.push({ label: 'Heavy Loss Order', kind: 'bad', row: lossSorted[Math.min(4, lossSorted.length - 1)] });
+      if (lossSorted.length > 10) presets.push({ label: 'Discount Risk Order', kind: 'bad', row: lossSorted[Math.floor(lossSorted.length / 2)] });
+
+      return {
+        datasetName, currency, rowsUsed: parsed.length, trainRows: trainRows.length, testRows: testRows.length,
+        detected: det, vocab, orders: parsed,
+        lossOrders: parsed.filter((x) => x.profit < 0).length,
+        lossPct: Math.round(parsed.filter((x) => x.profit < 0).length / parsed.length * 1000) / 10,
+        metrics: { acc: acc.toFixed(1), f1: f1.toFixed(1), lossRec: lossRec.toFixed(1), r2: Math.max(0, r2).toFixed(1), mae: mae.toFixed(2) },
+        confusion: { true_loss: tn, missed_loss: fp, false_alarm_loss: fn, true_profit: tp },
+        importances, presets, predictVec,
+      };
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const dz = document.getElementById('drop-zone'), fi = document.getElementById('csv-input');
+    dz.addEventListener('click', () => fi.click());
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+    fi.addEventListener('change', (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+    function setStatus(msg, cls) {
+      const el = document.getElementById('upload-status');
+      el.className = 'status-msg ' + cls; el.textContent = msg;
+    }
+
+    async function handleFile(file) {
+      setStatus(`Reading "${file.name}" and training ML models in your browser...`, 'info');
+      try {
+        const text = await file.text();
+        const { headers, records } = parseCSV(text);
+        STATE = trainBrowserML(records, headers, file.name);
+        renderAll();
+        setStatus(`Success! Trained live ML on "${file.name}" (${STATE.rowsUsed.toLocaleString()} rows). Open Tab 2 to predict Profit / Loss!`, 'ok');
+      } catch (err) {
+        setStatus('Error: ' + err.message, 'err');
+      }
+    }
+
+    async function loadDefaultDataset() {
+      setStatus('Loading built-in 4,000-order Indian E-Commerce dataset...', 'info');
+      try {
+        const resp = await fetch('./data/ecommerce_orders.csv');
+        if (!resp.ok) throw new Error('Could not load default CSV');
+        const text = await resp.text();
+        const { headers, records } = parseCSV(text);
+        STATE = trainBrowserML(records, headers, 'Built-in Indian E-Commerce (4,000 Orders)');
+        renderAll();
+        setStatus('Ready! Built-in dataset loaded & trained. Upload any Kaggle CSV above to switch!', 'ok');
+      } catch (err) {
+        setStatus('Could not load default CSV: ' + err.message, 'err');
+      }
+    }
+
+    function renderAll() {
+      CUR = STATE.currency;
+      document.getElementById('active-ds-pill').textContent = `Active: ${STATE.datasetName}`;
+      document.getElementById('ds-name-label').textContent = STATE.datasetName;
+
+      document.getElementById('m-rows').textContent = STATE.rowsUsed.toLocaleString();
+      document.getElementById('m-split').textContent = `${STATE.trainRows.toLocaleString()} train / ${STATE.testRows.toLocaleString()} test`;
+      document.getElementById('m-acc').textContent = STATE.metrics.acc + '%';
+      document.getElementById('m-f1').textContent = `F1-Score: ${STATE.metrics.f1}%`;
+      document.getElementById('m-loss-rec').textContent = STATE.metrics.lossRec + '%';
+      document.getElementById('m-loss-cnt').textContent = `${STATE.lossOrders.toLocaleString()} loss orders (${STATE.lossPct}%)`;
+      document.getElementById('m-r2').textContent = STATE.metrics.r2 + '%';
+      document.getElementById('m-mae').textContent = `MAE: ±${CUR}${Number(STATE.metrics.mae).toLocaleString()}`;
+
+      document.getElementById('col-chips').innerHTML = Object.entries(STATE.detected).map(([role, col]) => `
+        <span class="col-chip ${col ? '' : 'missing'}">${role}: <strong>${col || 'not found'}</strong></span>
+      `).join('');
+
+      document.getElementById('ml-compare-body').innerHTML = `
+        <tr style="background:#f0fdf4;font-weight:700;"><td>Profit/Loss Classifier (Balanced L2)</td><td class="num">Acc: ${STATE.metrics.acc}%</td><td class="num">Loss Recall: ${STATE.metrics.lossRec}%</td></tr>
+        <tr><td>Profit Amount Regressor (Ridge)</td><td class="num">R²: ${STATE.metrics.r2}%</td><td class="num">MAE: ±${CUR}${Number(STATE.metrics.mae).toLocaleString()}</td></tr>
+      `;
+
+      const cm = STATE.confusion;
+      document.getElementById('cm-grid').innerHTML = `
+        <div class="cm-box cm-g"><div class="lbl">Caught Loss</div><div class="val">${cm.true_loss}</div><div class="d">Actual Loss → Pred Loss</div></div>
+        <div class="cm-box cm-r"><div class="lbl">Missed Loss</div><div class="val">${cm.missed_loss}</div><div class="d">Actual Loss → Pred Profit</div></div>
+        <div class="cm-box cm-a"><div class="lbl">False Loss Alarm</div><div class="val">${cm.false_alarm_loss}</div><div class="d">Actual Profit → Pred Loss</div></div>
+        <div class="cm-box cm-b"><div class="lbl">Caught Profit</div><div class="val">${cm.true_profit}</div><div class="d">Actual Profit → Pred Profit</div></div>
+      `;
+
+      const maxI = Math.max(1, ...STATE.importances.map((i) => i.importance));
+      document.getElementById('imp-bars').innerHTML = STATE.importances.map((i) => `
+        <div class="bar-row" style="grid-template-columns:150px 1fr 48px;">
+          <span style="overflow:hidden;text-overflow:ellipsis;">${i.label}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(i.importance/maxI*100).toFixed(1)}%;background:#2563eb;"></div></div>
+          <span class="num">${i.importance}%</span>
+        </div>
+      `).join('');
+
+      buildForm();
+      buildFilters();
+      updateAnalytics();
+    }
+
+    function buildForm() {
+      let html = `
+        <div class="field"><label for="pf-sales">Order Sales (${CUR})</label><input type="number" id="pf-sales" value="5000" step="any"/></div>
+        <div class="field"><label for="pf-disc">Discount (%)</label><input type="number" id="pf-disc" value="10" min="0" max="90" step="1"/></div>
+        <div class="field"><label for="pf-qty">Quantity</label><input type="number" id="pf-qty" value="2" min="1" max="50" step="1"/></div>
+      `;
+      Object.entries(STATE.vocab).forEach(([role, opts]) => {
+        html += `<div class="field"><label for="pf-${role}">${role.replace('_',' ').toUpperCase()}</label>
+          <select id="pf-${role}">${opts.map((o) => `<option value="${o.replace(/"/g,'&quot;')}">${o}</option>`).join('')}</select></div>`;
+      });
+      document.getElementById('dynamic-form').innerHTML = html;
+
+      document.getElementById('preset-row').innerHTML = STATE.presets.map((p, idx) => `
+        <button class="preset-btn ${p.kind}" onclick="applyPreset(${idx})">${p.label} (Actual: ${fmtExact(p.row.profit)})</button>
+      `).join('');
+      if (STATE.presets.length) applyPreset(0);
+    }
+
+    function applyPreset(idx) {
+      const r = STATE.presets[idx].row;
+      document.getElementById('pf-sales').value = r.sales;
+      document.getElementById('pf-disc').value = r.discount_pct;
+      document.getElementById('pf-qty').value = r.quantity;
+      Object.keys(STATE.vocab).forEach((role) => {
+        const el = document.getElementById('pf-' + role);
+        if (el && r[role] !== undefined) el.value = r[role];
+      });
+      runPredict();
+    }
+
+    function runPredict() {
+      if (!STATE) return;
+      const row = {
+        sales: Number(document.getElementById('pf-sales').value || 0),
+        discount_pct: Number(document.getElementById('pf-disc').value || 0),
+        quantity: Math.max(1, Number(document.getElementById('pf-qty').value || 1)),
+      };
+      Object.keys(STATE.vocab).forEach((role) => { row[role] = document.getElementById('pf-' + role).value; });
+
+      const out = STATE.predictVec(row);
+      const isProf = out.profProb >= 0.5;
+      const hero = document.getElementById('verdict-hero');
+      hero.className = 'verdict-hero ' + (isProf ? 'PROFIT' : 'LOSS');
+      const badge = document.getElementById('verdict-badge');
+      badge.className = 'verdict-badge ' + (isProf ? 'PROFIT' : 'LOSS');
+      badge.textContent = isProf ? 'PROFITABLE ORDER ✓' : 'LOSS-MAKING ORDER ⚠';
+
+      const amt = document.getElementById('verdict-amt');
+      amt.textContent = (out.predProfit >= 0 ? '+' : '') + fmtExact(out.predProfit);
+      amt.style.color = out.predProfit >= 0 ? '#059669' : '#dc2626';
+      document.getElementById('pred-ds-sub').textContent = `Trained live in browser on: ${STATE.datasetName}`;
+
+      const lp = (out.lossProb * 100).toFixed(1), pp = (out.profProb * 100).toFixed(1);
+      document.getElementById('prob-loss-bar').style.width = lp + '%';
+      document.getElementById('prob-prof-bar').style.width = pp + '%';
+      document.getElementById('prob-loss-txt').textContent = `Loss Probability: ${lp}%`;
+      document.getElementById('prob-prof-txt').textContent = `Profit Probability: ${pp}%`;
+
+      const reasons = [];
+      if (row.discount_pct >= 30) reasons.push(`Very high discount (${row.discount_pct}%) heavily squeezes margin.`);
+      else if (row.discount_pct >= 20) reasons.push(`Elevated discount (${row.discount_pct}%) raises risk of loss.`);
+      else if (row.discount_pct <= 10) reasons.push(`Low discount (${row.discount_pct}%) helps protect profit margin.`);
+      reasons.push(isProf
+        ? `Estimated net profit of ${fmtExact(out.predProfit)} based on patterns learned from your dataset.`
+        : `Estimated net loss of ${fmtExact(out.predProfit)} — consider lowering discount or raising price.`);
+      document.getElementById('pred-reasons').innerHTML = reasons.map((x) => `<li>${x}</li>`).join('');
+    }
+
+    function buildFilters() {
+      const regSel = document.getElementById('af-region'), catSel = document.getElementById('af-cat');
+      regSel.innerHTML = '<option value="ALL">All Regions</option>' + [...new Set(STATE.orders.map((o) => o.region))].sort().map((r) => `<option value="${r}">${r}</option>`).join('');
+      catSel.innerHTML = '<option value="ALL">All Categories</option>' + [...new Set(STATE.orders.map((o) => o.category))].sort().map((c) => `<option value="${c}">${c}</option>`).join('');
+    }
+    document.getElementById('af-region').addEventListener('change', updateAnalytics);
+    document.getElementById('af-cat').addEventListener('change', updateAnalytics);
+    function resetAnalyticsFilters() {
+      document.getElementById('af-region').value = 'ALL';
+      document.getElementById('af-cat').value = 'ALL';
+      updateAnalytics();
+    }
+
+    function updateAnalytics() {
+      if (!STATE) return;
+      const r = document.getElementById('af-region').value, c = document.getElementById('af-cat').value;
+      const orders = STATE.orders.filter((o) => (r === 'ALL' || o.region === r) && (c === 'ALL' || o.category === c));
+      const s = orders.reduce((a, o) => a + o.sales, 0);
+      const p = orders.reduce((a, o) => a + o.profit, 0);
+      const loss = orders.filter((o) => o.profit < 0);
+      const lossAmt = loss.reduce((a, o) => a + o.profit, 0);
+      const avgD = orders.length ? orders.reduce((a, o) => a + o.discount_pct, 0) / orders.length : 0;
+
+      document.getElementById('ak-sales').textContent = fmtMoney(s);
+      document.getElementById('ak-orders').textContent = `${orders.length.toLocaleString()} orders`;
+      document.getElementById('ak-prof').textContent = fmtMoney(p);
+      document.getElementById('ak-prof').style.color = p >= 0 ? '#059669' : '#dc2626';
+      document.getElementById('ak-prof-card').className = `kpi ${p >= 0 ? 'green' : 'red'}`;
+      document.getElementById('ak-margin').textContent = `Margin: ${(s > 0 ? p/s*100 : 0).toFixed(1)}%`;
+      document.getElementById('ak-loss-cnt').textContent = `${loss.length.toLocaleString()} (${orders.length ? (loss.length/orders.length*100).toFixed(1) : 0}%)`;
+      document.getElementById('ak-loss-amt').textContent = `Loss: ${fmtMoney(lossAmt)}`;
+      document.getElementById('ak-disc').textContent = `${avgD.toFixed(1)}%`;
+
+      const bands = ['0%', '1–10%', '11–20%', '21–30%', '31%+'];
+      const map = Object.fromEntries(bands.map((b) => [b, { s: 0, p: 0 }]));
+      orders.forEach((o) => {
+        const b = o.discount_pct === 0 ? '0%' : o.discount_pct <= 10 ? '1–10%' : o.discount_pct <= 20 ? '11–20%' : o.discount_pct <= 30 ? '21–30%' : '31%+';
+        map[b].s += o.sales; map[b].p += o.profit;
+      });
+      const vals = bands.map((b) => map[b].s > 0 ? map[b].p / map[b].s * 100 : 0);
+      const W = 460, H = 250, pad = { l: 38, r: 14, t: 18, b: 32 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const minV = Math.min(-10, ...vals) - 5, maxV = Math.max(18, ...vals) + 6;
+      const sy = (v) => H - pad.b - ((v - minV) / (maxV - minV)) * ph;
+      const y0 = sy(0);
+      let out = `<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="#f8fafc" stroke="#e2e8f0"/><line x1="${pad.l}" y1="${y0}" x2="${W-pad.r}" y2="${y0}" stroke="#0f172a"/>`;
+      const step = pw / bands.length;
+      bands.forEach((b, i) => {
+        const v = vals[i], bx = pad.l + i * step + 14, bw = step - 28;
+        const yt = v >= 0 ? sy(v) : y0, bh = Math.max(2, Math.abs(sy(v) - y0)), col = v >= 0 ? '#059669' : '#dc2626';
+        out += `<rect x="${bx}" y="${yt.toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="3" fill="${col}"/>`;
+        out += `<text x="${bx+bw/2}" y="${(v>=0?yt-5:yt+bh+13).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${col}">${v.toFixed(1)}%</text>`;
+        out += `<text x="${bx+bw/2}" y="${H-pad.b+16}" text-anchor="middle" font-size="10" fill="#475569">${b}</text>`;
+      });
+      document.getElementById('disc-svg').innerHTML = out;
+
+      const scMap = {};
+      orders.forEach((o) => { scMap[o.sub_category] = (scMap[o.sub_category] || 0) + o.profit; });
+      const scArr = Object.entries(scMap).sort((a, b) => b[1] - a[1]).slice(0, 12);
+      const maxSC = Math.max(1, ...scArr.map((x) => Math.abs(x[1])));
+      document.getElementById('subcat-bars').innerHTML = scArr.map(([k, v]) => `
+        <div class="bar-row"><span style="overflow:hidden;text-overflow:ellipsis;">${k}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(Math.abs(v)/maxSC*100).toFixed(1)}%;background:${v>=0?'#059669':'#dc2626'};"></div></div>
+        <span class="num" style="color:${v>=0?'#059669':'#dc2626'};font-weight:700;">${fmtMoney(v)}</span></div>
+      `).join('');
+
+      const topLoss = [...loss].sort((a, b) => a.profit - b.profit).slice(0, 15);
+      document.getElementById('loss-orders-body').innerHTML = topLoss.length ? topLoss.map((o) => `
+        <tr><td><strong>${o.order_id}</strong></td><td>${o.region}</td><td>${o.category}</td><td>${o.sub_category}</td>
+        <td class="num">${o.discount_pct}%</td><td class="num">${fmtExact(o.sales)}</td>
+        <td class="num" style="color:#dc2626;font-weight:700;">${fmtExact(o.profit)}</td></tr>
+      `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px;">No loss orders in current filter.</td></tr>`;
+    }
+
+    loadDefaultDataset();
+  </script>
+</body>
+</html>
